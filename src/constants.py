@@ -1,0 +1,48 @@
+BIOME_SIZE = 40
+NUM_AGENTS = 10
+NUM_FOOD = 10
+VISION_RADIUS = 5
+WANDER_TYPE = ['up_left', 'up_right', 'down_left', 'down_right']
+
+X_BOUNDS = (- BIOME_SIZE / 2 + 1, BIOME_SIZE / 2 - 1)
+Y_BOUNDS = (- BIOME_SIZE / 2 + 1, BIOME_SIZE / 2 - 1)
+
+X_BOUNDS_TREE = (- BIOME_SIZE / 2 + 2, BIOME_SIZE / 2 - 2)
+Y_BOUNDS_TREE = (- BIOME_SIZE / 2 + 2, BIOME_SIZE / 2 - 2)
+
+FRAME_RATE = 4
+FRAME_DELAY = 20
+
+STEP_SIZE = 0.5
+
+# Rate at which an agent can reach adulthood 
+MATURITY_RATE = 0.5
+
+# Chance of an agent to reproduce
+REPRODUCTION_PROBABILITY = 0.3
+
+GENERATION_LENGTH = 3
+
+# number of frames per cycle
+CYCLE_FRAME_LIMIT = 500 
+
+#######DAVID##########
+FOOD_ENERGY = 25
+MUTATION_RATE = 0.1
+MOVE_FACTOR = 5
+
+MIN_SPEED = 0.1
+MAX_SPEED = 2
+MIN_SIZE = 0.3
+MAX_SIZE = 0.7
+
+NUM_GENERATIONS = 10
+
+AGENTS_PER_GEN = 10
+PARENTS_TO_KEEP = 10
+
+ENERGY_SCALING = 2
+IDLE_BURN = 0.5
+BASE_ENERGY = 20
+ENERGY_FACTOR = 50
+#######DAVID##########

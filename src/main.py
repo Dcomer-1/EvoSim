@@ -1,0 +1,217 @@
+import sys
+import bpy
+import os
+import random
+import math
+from mathutils import Vector
+from pathlib import Path
+from collections import deque
+import heapq
+
+
+# sys.path.append('/Users/davey/Downloads/Evolution-Simulation-main/src')
+sys.path.append(str((Path(__file__).resolve().parent.parent / 'src').resolve()))
+# Force reloads to pick up code changes
+print("sys.path:", sys.path)
+import importlib
+import plane, spawn, agent
+
+importlib.reload(plane)
+importlib.reload(spawn)
+importlib.reload(agent)
+
+from plane import create_biome
+from spawn import spawn_agents
+from agent import Agent
+from spawn import spawn_food
+from globals import food_global, agents_global, cycle_count, generation_count, cycle_frame_counter, pending_reset
+from constants import FRAME_RATE, NUM_FOOD, GENERATION_LENGTH, CYCLE_FRAME_LIMIT, FRAME_DELAY, MATURITY_RATE,\
+                        PARENTS_TO_KEEP, AGENTS_PER_GEN
+
+from evolution import select_parents, spawn_next_generation, print_top_agents
+
+GRID_SIZE = 1.0
+NAV_GRID = {}   #store navigational grid for pathfinding
+
+###########################################################################
+
+def get_location(location, resolution=GRID_SIZE):
+    return (int(location.x / resolution), int(location.y / resolution) )
+   
+def create_map(grid_size=GRID_SIZE):
+    #will mark trees as obstacles so the agents can avoid them
+    grid = {}
+    tree_obj = [obj for obj in bpy.data.objects if "tree" in obj.name]
+    TREE_RADIUS = 3  #adjust to however big the tree is
+
+    for tree in tree_obj:
+        tx, ty, _ = tree.location
+
+        min_x_coord = int((tx - TREE_RADIUS) / grid_size)
+        max_x_coord = int((tx + TREE_RADIUS) / grid_size)
+        min_y_coord = int((ty - TREE_RADIUS) / grid_size)
+        max_y_coord = int((ty + TREE_RADIUS) / grid_size)
+
+        for x in range(min_x_coord, max_x_coord + 1):
+            for y in range(min_y_coord, max_y_coord + 1):
+                grid[(x, y)] = "obstacle"  #mark as obstacle
+    print(f"Created grid with {len(tree_obj)} obstacles.")
+    return grid
+
+def h(a, b):  #heuristic function for A* pathfinding (Euclidean distance)
+    return math.hypot(b[0] - a[0], b[1] - a[1])
+
+def find_path_a_star(start, end, grid_map):
+    start_node = get_location(start)
+    end_node = get_location(end)    #goal node
+
+    #priority queue
+    open_list = [(0, 0, start_node)]  #(f_score, actual cost, node)
+
+    #actual cost
+    cost = {start_node: 0}
+
+    #path
+    came_from = {}
+
+    while open_list:
+        f_score, current_cost, current_node = heapq.heappop(open_list)
+
+        if current_node == end_node:
+            path = deque()
+            temp = current_node
+            while temp in came_from:
+                x = temp[0] * GRID_SIZE
+                y = temp[1] * GRID_SIZE
+                path.appendleft(Vector((x, y, start.z)))
+                temp = came_from[temp]
+            path.append(Vector((end.x, end.y, start.z)))
+            return list(path)
+
+        for dx in [-1, 0, 1]:
+            for dy in [-1, 0, 1]:
+                if dx == 0 and dy == 0:
+                    continue
+                neighbor = (current_node[0] + dx, current_node[1] + dy)
+
+                if neighbor in grid_map and grid_map[neighbor] == "obstacle":
+                    continue
+
+                cost_to_neighbor = 1.0 if dx == 0 or dy == 0 else math.sqrt(2)
+                tentative_cost = current_cost + cost_to_neighbor
+
+                if neighbor not in cost or tentative_cost < cost[neighbor]:
+                    came_from[neighbor] = current_node
+                    cost[neighbor] = tentative_cost
+                    f_score = tentative_cost + h(neighbor, end_node)
+                    heapq.heappush(open_list, (f_score, tentative_cost, neighbor))
+    
+    return []  #no path found
+
+
+###########################################################################
+
+
+if __name__ == "__main__":
+    biome = create_biome()
+    agents = spawn_agents()
+    food = spawn_food(NUM_FOOD)
+    objName = "Sphere"
+
+    # Populate the global variables
+    food_global.clear()
+    food_global.extend(food)
+
+    agents_global.clear()
+    agents_global.extend(agents)
+
+
+    def next_cycle():
+        global agents_global, food_global
+        global cycle_frame_counter, generation_count
+        
+        print(f"Cycle {cycle_count}, Agents {len(agents_global)}")
+
+        if cycle_count % GENERATION_LENGTH == 0:
+            generation_count += 1
+            parents = select_parents(agents_global,len(agents_global))
+            for obj in list(bpy.data.objects):
+                if obj.name.startswith(f"{objName}"):
+                    bpy.data.objects.remove(obj, do_unlink=True)
+            agents_global = spawn_next_generation(parents, AGENTS_PER_GEN)
+            print(f"Starting generation {generation_count}")
+        else: 
+            for agent in agents_global: 
+                agent.obj.location.x = agent.spawn_point[0]
+                agent.obj.location.y = agent.spawn_point[1]
+
+                agent.food_eaten = 0
+                agent.maturity += MATURITY_RATE
+                agent.set_reproduction_status()            
+
+        # 2 — Respawn food for the new generation
+        for food in food_global:
+            bpy.data.objects.remove(food, do_unlink=True)
+
+        food_global.clear()
+        food_global.extend(spawn_food(NUM_FOOD))
+           
+        # 3 — Reset frame counter
+        cycle_frame_counter = 0
+
+        # 4 - Reset Spawn and update agents
+        
+
+        # for agent in agents_global:
+        #     agent.obj.location.x = agent.spawn_point[0]
+        #     agent.obj.location.y = agent.spawn_point[1]
+
+        #     agent.food_eaten = 0
+        #     agent.maturity += MATURITY_RATE
+        #     agent.set_reproduction_status()
+
+        # Delete all graves
+        for obj in list(bpy.data.objects):
+            if obj.get("is_grave"):
+                bpy.data.objects.remove(obj, do_unlink=True)
+
+
+    def update_agents(scene):
+        """
+        Blender frame handler: move agents on configured frame intervals.
+        @param scene (bpy.types.Scene) current Blender scene passed by handler
+        @return None
+        """
+        global cycle_count, generation_count, cycle_frame_counter, pending_reset
+        frame = scene.frame_current
+
+        if len(agents_global) == 0:
+            return
+        
+        if pending_reset:
+            pending_reset = False
+            bpy.context.scene.frame_set(0)
+            return  # prevent movement logic on the reset frame
+        
+        # Only move every MOVE_INTERVAL frames
+        if (frame % FRAME_RATE == 0) and (frame >= FRAME_DELAY):
+
+            for agent in agents_global:
+                agent.attempt_reproduction()
+                agent.movement(NAV_GRID)
+
+            cycle_frame_counter += FRAME_RATE
+                
+            if cycle_frame_counter >= CYCLE_FRAME_LIMIT:
+                cycle_count += 1
+                next_cycle()
+                pending_reset = True  # schedule the frame reset
+                return
+
+    # Clear previous handlers to avoid duplicates
+    bpy.app.handlers.frame_change_pre.clear()
+
+    # Add your function to Blender's frame update system
+    bpy.app.handlers.frame_change_pre.append(update_agents)
+
+    print("Frame change handler added! Press Play to see movement.")
