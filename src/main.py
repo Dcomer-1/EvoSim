@@ -7,12 +7,27 @@ from mathutils import Vector
 from pathlib import Path
 from collections import deque
 import heapq
+from datetime import datetime
+import csv
+
 
 
 # sys.path.append('/Users/davey/Downloads/Evolution-Simulation-main/src')
 sys.path.append(str((Path(__file__).resolve().parent.parent / 'src').resolve()))
 # Force reloads to pick up code changes
 print("sys.path:", sys.path)
+
+
+# Path for logs: folder next to the current .blend file
+PROJECT_ROOT = Path(bpy.path.abspath("//"))
+LOG_DIR = PROJECT_ROOT / "logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+# One CSV file per run
+RUN_TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M%S")
+LOG_PATH = LOG_DIR / f"agents_run_{RUN_TIMESTAMP}.csv"
+
+
 import importlib
 import plane, spawn, agent
 
@@ -29,6 +44,118 @@ from constants import FRAME_RATE, NUM_FOOD, GENERATION_LENGTH, CYCLE_FRAME_LIMIT
                         PARENTS_TO_KEEP, AGENTS_PER_GEN
 
 from evolution import select_parents, spawn_next_generation, print_top_agents
+
+
+def log_starting_agents(agents):
+    """
+    Create the CSV for this run and log the initial state (cycle 0).
+    """
+    with LOG_PATH.open("w", newline="") as f:
+        writer = csv.writer(f)
+
+        # Header row – keep this consistent with per-cycle logging
+        writer.writerow([
+            "cycle",
+            "agent_id",
+            "gender",
+            "wander_type",
+            "maturity",
+            "energy",
+            "alive",
+            "food_eaten",
+            "looking_to_mate",
+            "spawn_x",
+            "spawn_y",
+            "vision_radius",
+            "speed",
+            "size",
+            "obj_name",
+            "obj_x",
+            "obj_y",
+            "obj_z",
+        ])
+
+        for a in agents:
+            # basic attributes
+            sx, sy = a.spawn_point
+            speed = getattr(a, "speed", None)
+            size = getattr(a, "size", None)
+
+            # Blender object info (safe even if obj is None)
+            obj = getattr(a, "obj", None)
+            obj_name = obj.name if obj else None
+            loc = obj.location if obj else None
+            ox = loc.x if loc else None
+            oy = loc.y if loc else None
+            oz = loc.z if loc else None
+
+            writer.writerow([
+                cycle_count,      # at start this is 0
+                a.num,
+                a.gender,
+                a.wander_type,
+                a.maturity,
+                a.energy,
+                a.alive,
+                a.food_eaten,
+                a.looking_to_mate,
+                sx,
+                sy,
+                a.vision_radius,
+                speed,
+                size,
+                obj_name,
+                ox,
+                oy,
+                oz,
+            ])
+
+    print(f"[LOG] Starting agents written to {LOG_PATH}")
+
+
+def log_agents_for_cycle(agents):
+    """
+    Append one row per *alive* agent for the current cycle.
+    Uses the module-level cycle_count.
+    """
+    with LOG_PATH.open("a", newline="") as f:
+        writer = csv.writer(f)
+
+        for a in agents:
+            sx, sy = a.spawn_point
+            speed = getattr(a, "speed", None)
+            size = getattr(a, "size", None)
+
+            obj = getattr(a, "obj", None)
+            obj_name = obj.name if obj else None
+            loc = obj.location if obj else None
+            ox = loc.x if loc else None
+            oy = loc.y if loc else None
+            oz = loc.z if loc else None
+
+            writer.writerow([
+                cycle_count,
+                a.num,
+                a.gender,
+                a.wander_type,
+                a.maturity,
+                a.energy,
+                a.alive,
+                a.food_eaten,
+                a.looking_to_mate,
+                sx,
+                sy,
+                a.vision_radius,
+                speed,
+                size,
+                obj_name,
+                ox,
+                oy,
+                oz,
+            ])
+
+    print(f"[LOG] Cycle {cycle_count} agents appended to {LOG_PATH}")
+
 
 GRID_SIZE = 1.0
 NAV_GRID = {}   #store navigational grid for pathfinding
@@ -124,6 +251,8 @@ if __name__ == "__main__":
 
     agents_global.clear()
     agents_global.extend(agents)
+    log_starting_agents(agents_global)
+
 
 
     def next_cycle():
@@ -206,10 +335,17 @@ if __name__ == "__main__":
             cycle_frame_counter += FRAME_RATE
                 
             if cycle_frame_counter >= CYCLE_FRAME_LIMIT:
+                # End of current cycle – bump cycle counter
                 cycle_count += 1
+
+                # 🔹 Log all *alive* agents for this cycle
+                log_agents_for_cycle(agents_global)
+
+                # Move to the next cycle (reset positions, food, etc.)
                 next_cycle()
                 pending_reset = True  # schedule the frame reset
                 return
+
 
     # Clear previous handlers to avoid duplicates
     bpy.app.handlers.frame_change_pre.clear()
