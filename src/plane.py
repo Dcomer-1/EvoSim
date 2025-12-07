@@ -7,12 +7,10 @@ import mathutils
 import math
 import numpy as np
 
-# sys.path.append('/Users/davey/Downloads/Evolution-Simulation-main/src')
 sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').resolve()))
-# sys.path.append('/Users/davey/Downloads/Evolution-Simulation-main/blender')
 sys.path.append(str((Path(__file__).resolve().parent.parent / 'blender').resolve()))
 
-from constants import BIOME_SIZE, X_BOUNDS, Y_BOUNDS, X_BOUNDS_TREE, Y_BOUNDS_TREE
+from constants import BIOME_SIZE, X_BOUNDS_TREE, Y_BOUNDS_TREE
 
 trees = {"kalamansi": "kalamansi_tree.blend", 
          "mango": "mango_tree.blend", 
@@ -130,9 +128,6 @@ def create_biome(size=BIOME_SIZE, thickness=1.0):
     mat = bpy.data.materials.new(name="BiomeMaterial")
     mat.diffuse_color = (0.2, 0.8, 0.2, 1)
     cube.data.materials.append(mat)
-
-    tree_path = str((Path(__file__).resolve().parent.parent / 'blender' / 'tree_base.blend').resolve())
-    tree = "Tree"
 
     place_trees(num_trees=20, x_bounds=X_BOUNDS_TREE, y_bounds=Y_BOUNDS_TREE)
     create_camera_sun()

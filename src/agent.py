@@ -6,12 +6,12 @@ import numpy as np
 from pathlib import Path
 from mathutils import Vector
 
-import main
-
 # sys.path.append('/Users/davey/Downloads/Evolution-Simulation-main/src')
 sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').resolve()))
 
 from globals import food_global, agents_global
+from astar import find_path_a_star
+from helpers import get_coords
 from constants import X_BOUNDS, Y_BOUNDS, STEP_SIZE, VISION_RADIUS,\
                       WANDER_TYPE, REPRODUCTION_PROBABILITY,\
                       MAX_SIZE, MAX_SPEED, MIN_SIZE, MIN_SPEED, MOVE_FACTOR, BASE_ENERGY,\
@@ -40,7 +40,6 @@ class Agent:
         self.size = random.uniform(MIN_SIZE, MAX_SIZE)
         self.speed = random.uniform(MIN_SPEED, MAX_SPEED) * (MAX_SIZE**MOVE_FACTOR / self.size)
         self.energy = BASE_ENERGY + ENERGY_FACTOR * max(0.0,((self.size - MIN_SIZE) - (self.speed - MIN_SPEED))) 
-
         self.current_path = []
 
         try:
@@ -276,7 +275,7 @@ class Agent:
         except Exception:
             pass
     
-    def movement(self, grid_map):
+    def movement(self):
         """
         Decide and execute the agent's movement for one simulation tick.
         This may move toward food or perform wandering behavior.
@@ -292,7 +291,8 @@ class Agent:
             if not self.current_path:   #calculate new path if none exists
                 start = self.obj.location
                 end = food.location
-                self.current_path = main.find_path_a_star(start, end, grid_map)
+                grid_map = {}
+                self.current_path = find_path_a_star(start, end, grid_map)
            
             #David's Modification
             reached = self.move_towards(food, STEP_SIZE)
@@ -386,7 +386,6 @@ class Agent:
         Agents must be mature, of opposite genders, and have sufficient food.
         If both agents want to reproduce, reproduction cost increases.
         """
-        from spawn import get_coords
         global agents_global
         
         potential_mates = self.find_potential_mates()

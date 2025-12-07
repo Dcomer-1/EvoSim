@@ -3,34 +3,13 @@ import sys
 import math
 import bpy
 from pathlib import Path
-# sys.path.append('/Users/davey/Downloads/Evolution-Simulation-main/src')
 
 sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').resolve()))
 from agent import Agent 
 from constants import BIOME_SIZE, NUM_AGENTS, X_BOUNDS, Y_BOUNDS
+from helpers import get_coords
 
-def get_coords(biome_size=BIOME_SIZE):
-    half = biome_size / 2
-    padded_half = half - 1
-
-    edge = random.choice(["top", "bottom", "left", "right"])
-
-    if edge == "top":
-        x = random.uniform(-padded_half, padded_half)
-        y = padded_half
-    elif edge == "bottom":
-        x = random.uniform(-padded_half, padded_half)
-        y = -padded_half
-    elif edge == "left":
-        x = -padded_half
-        y = random.uniform(-padded_half, padded_half)
-    else:  # right
-        x = padded_half
-        y = random.uniform(-padded_half, padded_half)
-
-    return (x, y)
-
-def spawn_agents(num_agents=NUM_AGENTS, biome_size=BIOME_SIZE):
+def spawn_agents(num_agents=NUM_AGENTS):
     """
     Spawn a list of Agent instances positioned along the biome edges.
     @param num_agents (int) number of agents to spawn (default uses constant)

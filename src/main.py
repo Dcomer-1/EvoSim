@@ -10,13 +10,7 @@ import heapq
 from datetime import datetime
 import csv
 
-
-
-# sys.path.append('/Users/davey/Downloads/Evolution-Simulation-main/src')
 sys.path.append(str((Path(__file__).resolve().parent.parent / 'src').resolve()))
-# Force reloads to pick up code changes
-print("sys.path:", sys.path)
-
 
 # Path for logs: folder next to the current .blend file
 PROJECT_ROOT = Path(bpy.path.abspath("//"))
@@ -28,17 +22,15 @@ RUN_TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M%S")
 LOG_PATH = LOG_DIR / f"agents_run_{RUN_TIMESTAMP}.csv"
 
 
-import importlib
-import plane, spawn, agent
+# import importlib
+# import plane, spawn, agent
 
-importlib.reload(plane)
-importlib.reload(spawn)
-importlib.reload(agent)
+# importlib.reload(plane)
+# importlib.reload(spawn)
+# importlib.reload(agent)
 
 from plane import create_biome
-from spawn import spawn_agents
-from agent import Agent
-from spawn import spawn_food
+from spawn import spawn_agents, spawn_food
 from globals import food_global, agents_global, cycle_count, generation_count, cycle_frame_counter, pending_reset
 from constants import FRAME_RATE, NUM_FOOD, GENERATION_LENGTH, CYCLE_FRAME_LIMIT, FRAME_DELAY, MATURITY_RATE,\
                         PARENTS_TO_KEEP, AGENTS_PER_GEN
@@ -156,89 +148,6 @@ def log_agents_for_cycle(agents):
 
     print(f"[LOG] Cycle {cycle_count} agents appended to {LOG_PATH}")
 
-
-GRID_SIZE = 1.0
-NAV_GRID = {}   #store navigational grid for pathfinding
-
-###########################################################################
-
-def get_location(location, resolution=GRID_SIZE):
-    return (int(location.x / resolution), int(location.y / resolution) )
-   
-def create_map(grid_size=GRID_SIZE):
-    #will mark trees as obstacles so the agents can avoid them
-    grid = {}
-    tree_obj = [obj for obj in bpy.data.objects if "tree" in obj.name]
-    TREE_RADIUS = 3  #adjust to however big the tree is
-
-    for tree in tree_obj:
-        tx, ty, _ = tree.location
-
-        min_x_coord = int((tx - TREE_RADIUS) / grid_size)
-        max_x_coord = int((tx + TREE_RADIUS) / grid_size)
-        min_y_coord = int((ty - TREE_RADIUS) / grid_size)
-        max_y_coord = int((ty + TREE_RADIUS) / grid_size)
-
-        for x in range(min_x_coord, max_x_coord + 1):
-            for y in range(min_y_coord, max_y_coord + 1):
-                grid[(x, y)] = "obstacle"  #mark as obstacle
-    print(f"Created grid with {len(tree_obj)} obstacles.")
-    return grid
-
-def h(a, b):  #heuristic function for A* pathfinding (Euclidean distance)
-    return math.hypot(b[0] - a[0], b[1] - a[1])
-
-def find_path_a_star(start, end, grid_map):
-    start_node = get_location(start)
-    end_node = get_location(end)    #goal node
-
-    #priority queue
-    open_list = [(0, 0, start_node)]  #(f_score, actual cost, node)
-
-    #actual cost
-    cost = {start_node: 0}
-
-    #path
-    came_from = {}
-
-    while open_list:
-        f_score, current_cost, current_node = heapq.heappop(open_list)
-
-        if current_node == end_node:
-            path = deque()
-            temp = current_node
-            while temp in came_from:
-                x = temp[0] * GRID_SIZE
-                y = temp[1] * GRID_SIZE
-                path.appendleft(Vector((x, y, start.z)))
-                temp = came_from[temp]
-            path.append(Vector((end.x, end.y, start.z)))
-            return list(path)
-
-        for dx in [-1, 0, 1]:
-            for dy in [-1, 0, 1]:
-                if dx == 0 and dy == 0:
-                    continue
-                neighbor = (current_node[0] + dx, current_node[1] + dy)
-
-                if neighbor in grid_map and grid_map[neighbor] == "obstacle":
-                    continue
-
-                cost_to_neighbor = 1.0 if dx == 0 or dy == 0 else math.sqrt(2)
-                tentative_cost = current_cost + cost_to_neighbor
-
-                if neighbor not in cost or tentative_cost < cost[neighbor]:
-                    came_from[neighbor] = current_node
-                    cost[neighbor] = tentative_cost
-                    f_score = tentative_cost + h(neighbor, end_node)
-                    heapq.heappush(open_list, (f_score, tentative_cost, neighbor))
-    
-    return []  #no path found
-
-
-###########################################################################
-
-
 if __name__ == "__main__":
     biome = create_biome()
     agents = spawn_agents()
@@ -252,8 +161,6 @@ if __name__ == "__main__":
     agents_global.clear()
     agents_global.extend(agents)
     log_starting_agents(agents_global)
-
-
 
     def next_cycle():
         global agents_global, food_global
@@ -290,18 +197,7 @@ if __name__ == "__main__":
            
         # 3 — Reset frame counter
         cycle_frame_counter = 0
-
-        # 4 - Reset Spawn and update agents
-        
-
-        # for agent in agents_global:
-        #     agent.obj.location.x = agent.spawn_point[0]
-        #     agent.obj.location.y = agent.spawn_point[1]
-
-        #     agent.food_eaten = 0
-        #     agent.maturity += MATURITY_RATE
-        #     agent.set_reproduction_status()
-
+    
         # Delete all graves
         for obj in list(bpy.data.objects):
             if obj.get("is_grave"):
@@ -330,7 +226,7 @@ if __name__ == "__main__":
 
             for agent in agents_global:
                 agent.attempt_reproduction()
-                agent.movement(NAV_GRID)
+                agent.movement()
 
             cycle_frame_counter += FRAME_RATE
                 

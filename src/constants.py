@@ -26,7 +26,6 @@ GENERATION_LENGTH = 3
 # number of frames per cycle
 CYCLE_FRAME_LIMIT = 500 
 
-#######DAVID##########
 FOOD_ENERGY = 25
 MUTATION_RATE = 0.1
 MOVE_FACTOR = 5
@@ -45,4 +44,3 @@ ENERGY_SCALING = 2
 IDLE_BURN = 0.5
 BASE_ENERGY = 20
 ENERGY_FACTOR = 50
-#######DAVID##########
