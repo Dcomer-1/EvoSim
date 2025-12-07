@@ -282,7 +282,7 @@ class Agent:
         This may move toward food or perform wandering behavior.
         @return None
         """
-        if self.energy < 0:
+        if self.energy <= 0 and self.alive:
             self.dead_agent()
             return
         

@@ -138,7 +138,10 @@ if __name__ == "__main__":
             for obj in list(bpy.data.objects):
                 if obj.name.startswith(f"{objName}"):
                     bpy.data.objects.remove(obj, do_unlink=True)
-            agents_global = spawn_next_generation(parents, AGENTS_PER_GEN)
+            agents_global.clear()
+            
+            new_agents = spawn_next_generation(parents, AGENTS_PER_GEN)
+            agents_global.extend(new_agents)
             print(f"Starting generation {generation_count}")
         else: 
             for agent in agents_global: 

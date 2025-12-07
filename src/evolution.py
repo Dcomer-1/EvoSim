@@ -6,8 +6,9 @@ from pathlib import Path
 from agent import Agent
 from constants import MUTATION_RATE, MIN_SPEED, MAX_SPEED, MIN_SIZE, MAX_SIZE, MATURITY_RATE
 
-
 sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').resolve()))
+
+from spawn import get_coords
 
 def run_generation(agents, food):
     while any(agent.energy > 0 for agent in agents):
@@ -42,15 +43,13 @@ def spawn_next_generation(parents, num_agents):
         size = mutate_trait(parent.size, MUTATION_RATE,
                              MIN_SIZE, MAX_SIZE)
 
-        x = random.uniform(-10, 10)
-        y = random.uniform(-10, 10)
+        x, y = get_coords()
         agent = Agent(i, x, y)
         agent.speed = speed
         agent.size = size
         agent.obj.scale = (size, size, size)
         agent.set_reproduction_status()
         agent.maturity += MATURITY_RATE
-
         try:
             agent.update_color()
         except Exception:
