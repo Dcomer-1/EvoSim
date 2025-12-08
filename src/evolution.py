@@ -4,7 +4,7 @@ import numpy as np
 
 from pathlib import Path
 from agent import Agent
-from constants import MUTATION_RATE, MIN_SPEED, MAX_SPEED, MIN_SIZE, MAX_SIZE, MATURITY_RATE
+from constants import MUTATION_RATE, MIN_SPEED, MAX_SPEED, MIN_SIZE, MAX_SIZE
 
 sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').resolve()))
 
@@ -45,11 +45,18 @@ def spawn_next_generation(parents, num_agents):
 
         x, y = get_coords()
         agent = Agent(i, x, y)
+
+        # trait inheritance
         agent.speed = speed
         agent.size = size
         agent.obj.scale = (size, size, size)
         agent.set_reproduction_status()
-        agent.maturity += MATURITY_RATE
+
+        # --- BRAIN INHERITANCE ---
+        agent.brain = parent.brain.clone()
+        # Optional: mutate NN weights slightly
+        agent.brain.mutate_weights(rate=0.1, strength=0.1)
+
         try:
             agent.update_color()
         except Exception:

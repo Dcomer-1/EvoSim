@@ -12,10 +12,11 @@ sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').reso
 from globals import food_global, agents_global
 from astar import find_path_a_star
 from helpers import get_coords
-from constants import X_BOUNDS, Y_BOUNDS, STEP_SIZE, VISION_RADIUS,\
-                      WANDER_TYPE, REPRODUCTION_PROBABILITY,\
+from qlearner import QLearner
+import actions
+from constants import STEP_SIZE, VISION_RADIUS, WANDER_TYPE, REPRODUCTION_PROBABILITY,\
                       MAX_SIZE, MAX_SPEED, MIN_SIZE, MIN_SPEED, MOVE_FACTOR, BASE_ENERGY,\
-                      ENERGY_FACTOR, FOOD_ENERGY, ENERGY_SCALING, IDLE_BURN
+                      ENERGY_FACTOR, FOOD_ENERGY, ENERGY_SCALING, ACTIONS
 
 class Agent:
     def __init__(self, num, x, y):
@@ -30,8 +31,8 @@ class Agent:
         self.num = num
         self.alive = True
         self.wander_type = np.random.choice(WANDER_TYPE)
+        self.age = 0
         self.gender = np.random.choice(['M', 'F'])
-        self.maturity = 0
         self.spawn_point = (x, y)
         self.food_eaten = 0
         self.looking_to_mate = False
@@ -41,6 +42,13 @@ class Agent:
         self.speed = random.uniform(MIN_SPEED, MAX_SPEED) * (MAX_SIZE**MOVE_FACTOR / self.size)
         self.energy = BASE_ENERGY + ENERGY_FACTOR * max(0.0,((self.size - MIN_SIZE) - (self.speed - MIN_SPEED))) 
         self.current_path = []
+        self.total_reward = 0
+        self.brain = QLearner(
+            input_dim=7,    # matches get_state()
+            n_actions=len(ACTIONS),  # matches ACTIONS list
+            lr=1e-2,
+            gamma=0.99
+        )
 
         try:
             self.update_color()
@@ -103,10 +111,84 @@ class Agent:
         """
         print(f"Agent - {self.num}")
         print(f"Gender - {self.gender}")
-        print(f"Maturity - {self.maturity}")
         print(f"Looking to Mate - {self.looking_to_mate}")
         print("------------\n")
         loc = self.obj.location
+
+    def get_state(self):
+        """
+        Returns a compact numeric state vector (numpy array).
+        Adjust scales / caps to match your simulation ranges.
+        """
+        # Energy scaled (assume energy reasonably bounded; tune if needed)
+        energy_norm = max(0.0, min(1.0, self.energy / 200.0))
+
+        # Food eaten progress to reproduction (normalize by FOOD_LIMIT)
+        food_progress = self.food_eaten
+
+        # nearest food distance (cap at vision radius)
+        nearest_food = self.find_nearest_food()
+        if nearest_food is None:
+            dist_food = self.vision_radius  # treat as 'not seen'
+            food_in_sight = 0.0
+            angle_to_food = 0.0
+        else:
+            dx = nearest_food.location.x - self.obj.location.x
+            dy = nearest_food.location.y - self.obj.location.y
+            dist = math.hypot(dx, dy)
+            dist_food = min(dist, self.vision_radius)
+            food_in_sight = 1.0
+            angle_to_food = math.atan2(dy, dx)  # optional: could normalize to [-pi,pi]
+
+        dist_food_norm = dist_food / max(1.0, self.vision_radius)
+
+        looking_to_mate_flag = 1.0 if self.looking_to_mate else 0.0
+
+        # Build a compact vector. Keep it small!
+        state = np.array([
+            energy_norm,
+            food_progress,
+            dist_food_norm,
+            food_in_sight,
+            looking_to_mate_flag,
+            math.cos(angle_to_food),
+            math.sin(angle_to_food),
+        ], dtype=np.float32)
+
+        return state
+
+    def compute_reward(self, prev_dist_to_food=None, eaten=False, died=False, reproduced=False):
+        """
+        Compute a scalar reward. The function is small and heuristic — tune to taste.
+        prev_dist_to_food: previous step distance to food (for shaping)
+        eaten: True if the agent just ate this timestep
+        died: True if agent died this timestep
+        reproduced: True if reproduction occurred
+        """
+        r = 0.0
+        if eaten:
+            r += 10.0
+        if reproduced:
+            r += 30.0
+        if died:
+            r -= 20.0
+
+        # small step penalty for moving / time
+        r -= 0.01
+
+        # reward moving closer to food if we have distance info
+        if prev_dist_to_food is not None:
+            # get current nearest food distance
+            nearest_food = self.find_nearest_food()
+            if nearest_food is not None:
+                dx = nearest_food.location.x - self.obj.location.x
+                dy = nearest_food.location.y - self.obj.location.y
+                curr_dist = math.hypot(dx, dy)
+                # positive if we decreased distance
+                delta = prev_dist_to_food - curr_dist
+                r += 0.1 * delta  # scale is small; tune later
+        self.total_reward += r
+        return r
 
     def find_visible_food(self, radius=VISION_RADIUS):
         """
@@ -176,7 +258,6 @@ class Agent:
         #David's modification
         move_factor = 5
 
-        #self.energy -= step * 2
         self.energy = max(0.0, self.energy - ((self.size ** 0.75) * (
             self.speed ** 3) * move_factor) * ENERGY_SCALING)
 
@@ -274,60 +355,51 @@ class Agent:
             bpy.data.objects.remove(self.obj, do_unlink=True)
         except Exception:
             pass
-    
+
     def movement(self):
-        """
-        Decide and execute the agent's movement for one simulation tick.
-        This may move toward food or perform wandering behavior.
-        @return None
-        """
+        eaten = False
+        reproduced = False
+        died = False
+
         if self.energy <= 0 and self.alive:
             self.dead_agent()
             return
         
-        food = self.find_nearest_food()
+        prev_nearest = None
+        nf = self.find_nearest_food()
+        if nf is not None:
+            dx = nf.location.x - self.obj.location.x
+            dy = nf.location.y - self.obj.location.y
+            prev_nearest = math.hypot(dx, dy)
 
-        if food is not None:
-            if not self.current_path:   #calculate new path if none exists
-                start = self.obj.location
-                end = food.location
-                grid_map = {}
-                self.current_path = find_path_a_star(start, end, grid_map)
-           
-            #David's Modification
-            reached = self.move_towards(food, STEP_SIZE)
+        # get state
+        state = self.get_state()
 
-            if reached:
-                self.try_eat(food)
-            return
+        # select action from shared Q-learner
+        action_idx = self.brain.select_action(state)
+        action = ACTIONS[action_idx]
 
+        if action == "move_towards_food":
+            actions.move_towards_food(self)
+        elif action == "move_to_random_point":
+            actions.move_to_random_point(self)
+        elif action == "wander":
+            actions.wander(self)
+        elif action == "stay":
+            actions.stay(self)
+        elif action == "reproduce":
+            actions.reproduce(self)
+    
+            # after acting, compute new state & reward
+        new_state = self.get_state()
         
-        # Wander until out of energy
-        dx, dy = self.get_movement()
+        r = self.compute_reward(prev_dist_to_food=prev_nearest, eaten=eaten, died=died, reproduced=reproduced)
 
-        new_x = self.obj.location.x + dx
-        new_y = self.obj.location.y + dy
+        done = not self.alive  # episode termination flag for agent-level training
+        self.brain.store_transition(state, action_idx, r, new_state, done)
 
-        if new_x < X_BOUNDS[0] or new_x > X_BOUNDS[1]:
-            filtered_list = [wander_t for wander_t in WANDER_TYPE if wander_t != self.wander_type]
-            self.wander_type = np.random.choice(filtered_list)
-            dx *= -1
-        if new_y < Y_BOUNDS[0] or new_y > Y_BOUNDS[1]:
-            filtered_list = [wander_t for wander_t in WANDER_TYPE if wander_t != self.wander_type]
-            self.wander_type = np.random.choice(filtered_list)
-            dy *= -1
-
-        dist = math.hypot(dx, dy)
-
-        step_size = (STEP_SIZE +  self.speed) * .75
-        step = min(step_size, dist) 
-        self.obj.location.x += (dx / dist) * step
-        self.obj.location.y += (dy / dist) * step
-        
-        move_factor = 5
-
-        # Energy cost based on distance moved (David's modification)
-        self.energy -= ((self.size ** 0.75) * (self.speed ** 3) * move_factor) * ENERGY_SCALING
+        # learn (online update)
+        loss = self.brain.learn()
 
     def find_potential_mates(self):
         mates = []
@@ -354,10 +426,6 @@ class Agent:
     
     def set_reproduction_status(self):
         global agents_global
-
-        if self.maturity < 1:
-            self.looking_to_mate = False
-            return
         
         self.looking_to_mate = random.random() < REPRODUCTION_PROBABILITY
 
@@ -383,7 +451,7 @@ class Agent:
     def attempt_reproduction(self):
         """
         Attempt to reproduce with a nearby compatible mate.
-        Agents must be mature, of opposite genders, and have sufficient food.
+        Agents must be of opposite genders, and have sufficient food.
         If both agents want to reproduce, reproduction cost increases.
         """
         global agents_global

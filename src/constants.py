@@ -1,6 +1,6 @@
 BIOME_SIZE = 40
 NUM_AGENTS = 10
-NUM_FOOD = 10
+NUM_FOOD = 30
 VISION_RADIUS = 5
 WANDER_TYPE = ['up_left', 'up_right', 'down_left', 'down_right']
 
@@ -15,13 +15,10 @@ FRAME_DELAY = 20
 
 STEP_SIZE = 0.5
 
-# Rate at which an agent can reach adulthood 
-MATURITY_RATE = 0.5
-
 # Chance of an agent to reproduce
-REPRODUCTION_PROBABILITY = 0.3
+REPRODUCTION_PROBABILITY = 0.40
 
-GENERATION_LENGTH = 3
+GENERATION_LENGTH = 5
 
 # number of frames per cycle
 CYCLE_FRAME_LIMIT = 500 
@@ -41,6 +38,13 @@ AGENTS_PER_GEN = 10
 PARENTS_TO_KEEP = 10
 
 ENERGY_SCALING = 2
-IDLE_BURN = 0.5
 BASE_ENERGY = 20
 ENERGY_FACTOR = 50
+
+ACTIONS = [
+    "move_towards_food",
+    "wander",
+    "move_to_random_point",
+    "stay",
+    "reproduce"
+]

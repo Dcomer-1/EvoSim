@@ -81,4 +81,4 @@ def find_path_a_star(start, end, grid_map):
                     f_score = tentative_cost + h(neighbor, end_node)
                     heapq.heappush(open_list, (f_score, tentative_cost, neighbor))
     
-    return []  #no path found
+    return []  # no path found

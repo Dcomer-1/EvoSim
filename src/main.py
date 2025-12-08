@@ -32,7 +32,7 @@ LOG_PATH = LOG_DIR / f"agents_run_{RUN_TIMESTAMP}.csv"
 from plane import create_biome
 from spawn import spawn_agents, spawn_food
 from globals import food_global, agents_global, cycle_count, generation_count, cycle_frame_counter, pending_reset
-from constants import FRAME_RATE, NUM_FOOD, GENERATION_LENGTH, CYCLE_FRAME_LIMIT, FRAME_DELAY, MATURITY_RATE,\
+from constants import FRAME_RATE, NUM_FOOD, GENERATION_LENGTH, CYCLE_FRAME_LIMIT, FRAME_DELAY,\
                         PARENTS_TO_KEEP, AGENTS_PER_GEN
 
 from evolution import select_parents, spawn_next_generation, print_top_agents
@@ -51,7 +51,7 @@ def log_starting_agents(agents):
             "agent_id",
             "gender",
             "wander_type",
-            "maturity",
+            "age",
             "energy",
             "alive",
             "food_eaten",
@@ -86,7 +86,7 @@ def log_starting_agents(agents):
                 a.num,
                 a.gender,
                 a.wander_type,
-                a.maturity,
+                a.age,
                 a.energy,
                 a.alive,
                 a.food_eaten,
@@ -130,7 +130,7 @@ def log_agents_for_cycle(agents):
                 a.num,
                 a.gender,
                 a.wander_type,
-                a.maturity,
+                a.age,
                 a.energy,
                 a.alive,
                 a.food_eaten,
@@ -185,7 +185,7 @@ if __name__ == "__main__":
                 agent.obj.location.y = agent.spawn_point[1]
 
                 agent.food_eaten = 0
-                agent.maturity += MATURITY_RATE
+                agent.age += 1
                 agent.set_reproduction_status()            
 
         # 2 — Respawn food for the new generation
