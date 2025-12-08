@@ -7,7 +7,7 @@ from pathlib import Path
 from mathutils import Vector
 
 # sys.path.append('/Users/davey/Downloads/Evolution-Simulation-main/src')
-sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').resolve()))
+sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
 
 from astar import find_path_a_star
 from helpers import get_coords, create_agent
@@ -311,7 +311,7 @@ class Agent:
     
     def dead_agent(self):
         print("Someone just died!!")
-        grave_path = str((Path(__file__).resolve().parent.parent / 'blender' / 'Gravestone.blend').resolve())
+        grave_path = str((Path(__file__).resolve().parent.parent / 'blender/assets' / 'Gravestone.blend').resolve())
         grave_name = "Grave"
         self.alive = False
 
@@ -462,6 +462,8 @@ class Agent:
             offspring.spawn_point = get_coords()
 
             print("Somebody just reproduced!!")
+            print(f"Parent Sizes: {self.size} - {mate.size}")
+            print(f"Offspring Size: {offspring.size}")
 
             self.looking_to_mate = False
             mate.looking_to_mate = False

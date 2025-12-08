@@ -5,7 +5,7 @@ import bpy
 
 from constants import BIOME_SIZE
 
-sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').resolve()))
+sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
 
 def create_agent(x, y):
     """

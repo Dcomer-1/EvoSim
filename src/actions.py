@@ -1,9 +1,12 @@
 from constants import STEP_SIZE, X_BOUNDS, Y_BOUNDS, WANDER_TYPE, ENERGY_SCALING
-
+import sys
 import random
 import numpy as np
+from pathlib import Path
 
 from astar import find_path_a_star
+
+sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
 
 def move_towards_food(agent):
     nf = agent.find_nearest_food()

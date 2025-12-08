@@ -6,7 +6,7 @@ from collections import deque
 import heapq
 from mathutils import Vector
 
-sys.path.append(str((Path(__file__).resolve().parent.parent / 'src').resolve()))
+sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
 
 GRID_SIZE = 1.0
 

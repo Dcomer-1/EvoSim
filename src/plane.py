@@ -7,8 +7,8 @@ import mathutils
 import math
 import numpy as np
 
-sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').resolve()))
-sys.path.append(str((Path(__file__).resolve().parent.parent / 'blender').resolve()))
+sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
+sys.path.append(str((Path(__file__).resolve().parent.parent).resolve()))
 
 from constants import BIOME_SIZE, X_BOUNDS_TREE, Y_BOUNDS_TREE
 
@@ -22,7 +22,7 @@ def place_trees(num_trees, x_bounds, y_bounds):
     for _ in range(num_trees):
         tree_key = np.random.choice(list(trees.keys()))
         file_name = trees[tree_key]
-        tree_path = str((Path(__file__).resolve().parent.parent / "blender" / file_name).resolve())
+        tree_path = str((Path(__file__).resolve().parent.parent / "blender/assets" / file_name).resolve())
 
         # Load all objects from the .blend file
         with bpy.data.libraries.load(tree_path, link=False) as (data_from, data_to):

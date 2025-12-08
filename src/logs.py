@@ -4,11 +4,11 @@ from pathlib import Path
 from datetime import datetime
 import csv
 
-sys.path.append(str((Path(__file__).resolve().parent.parent / 'src').resolve()))
+sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
 
 # Path for logs: folder next to the current .blend file
-PROJECT_ROOT = Path(bpy.path.abspath("//"))
-LOG_DIR = PROJECT_ROOT / "logs"
+PROJECT_ROOT = Path(bpy.path.abspath("//")).resolve().parent.parent
+LOG_DIR = PROJECT_ROOT / "data/logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 # One CSV file per run

@@ -6,17 +6,9 @@ from pathlib import Path
 from agent import Agent
 from constants import MUTATION_RATE, MIN_SPEED, MAX_SPEED, MIN_SIZE, MAX_SIZE
 
-sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').resolve()))
+sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
 
 from spawn import get_coords
-
-def run_generation(agents, food):
-    while any(agent.energy > 0 for agent in agents):
-        for agent in agents:
-            if agent.energy > 0:
-                agent.random_movement()
-        frame += 1
-    return agents
 
 def select_parents(agents, num_parents):
     agentsFitnesses = [max(0.0, a.food_eaten + a.energy) for a in agents]

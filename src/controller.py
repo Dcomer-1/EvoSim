@@ -1,7 +1,7 @@
 import bpy
 import sys
 from pathlib import Path
-sys.path.append(str((Path(__file__).resolve().parent.parent / 'src').resolve()))
+sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
 
 from constants import GENERATION_LENGTH, AGENTS_PER_GEN, NUM_FOOD, FRAME_RATE, FRAME_DELAY, CYCLE_FRAME_LIMIT
 from evolution import select_parents, spawn_next_generation

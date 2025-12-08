@@ -3,7 +3,7 @@ import sys
 import bpy
 from pathlib import Path
 
-sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').resolve()))
+sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
 from agent import Agent 
 from constants import BIOME_SIZE, NUM_AGENTS, X_BOUNDS, Y_BOUNDS
 from helpers import get_coords
