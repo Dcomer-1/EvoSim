@@ -1,11 +1,24 @@
 import sys
 from pathlib import Path
 import random
+import bpy
 
 from constants import BIOME_SIZE
 
 sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').resolve()))
 
+def create_agent(x, y):
+    """
+    Create the visual Blender object for this agent at (x, y).
+    @param x (float) x-coordinate to place the agent
+    @param y (float) y-coordinate to place the agent
+    @return (bpy.types.Object) created Blender object for the agent
+    """
+    bpy.ops.mesh.primitive_uv_sphere_add(location=(x, y, 0))
+    obj = bpy.context.object
+    obj.scale = (0.3, 0.3, 0.3)
+
+    return obj
 
 def get_coords(biome_size=BIOME_SIZE):
     half = biome_size / 2

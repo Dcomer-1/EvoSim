@@ -9,9 +9,8 @@ from mathutils import Vector
 # sys.path.append('/Users/davey/Downloads/Evolution-Simulation-main/src')
 sys.path.append(str((Path(__file__).resolve().parent.parent.parent / 'src').resolve()))
 
-from globals import food_global, agents_global
 from astar import find_path_a_star
-from helpers import get_coords
+from helpers import get_coords, create_agent
 from qlearner import QLearner
 import actions
 from constants import STEP_SIZE, VISION_RADIUS, WANDER_TYPE, REPRODUCTION_PROBABILITY,\
@@ -19,7 +18,7 @@ from constants import STEP_SIZE, VISION_RADIUS, WANDER_TYPE, REPRODUCTION_PROBAB
                       ENERGY_FACTOR, FOOD_ENERGY, ENERGY_SCALING, ACTIONS
 
 class Agent:
-    def __init__(self, num, x, y):
+    def __init__(self, num, x, y, controller):
         """
         Initialize a new Agent and create its Blender object.
         @param num (int) unique identifier for the agent
@@ -29,6 +28,7 @@ class Agent:
         @return None
         """
         self.num = num
+        self.controller = controller
         self.alive = True
         self.wander_type = np.random.choice(WANDER_TYPE)
         self.age = 0
@@ -37,7 +37,7 @@ class Agent:
         self.food_eaten = 0
         self.looking_to_mate = False
         self.vision_radius = VISION_RADIUS
-        self.obj = self.create_agent(x, y)
+        self.obj = create_agent(x, y)
         self.size = random.uniform(MIN_SIZE, MAX_SIZE)
         self.speed = random.uniform(MIN_SPEED, MAX_SPEED) * (MAX_SIZE**MOVE_FACTOR / self.size)
         self.energy = BASE_ENERGY + ENERGY_FACTOR * max(0.0,((self.size - MIN_SIZE) - (self.speed - MIN_SPEED))) 
@@ -89,20 +89,7 @@ class Agent:
         if self.obj.data.materials:
             self.obj.data.materials[0] = mat
         else:
-            self.obj.data.materials.append(mat)    
-
-    def create_agent(self, x, y):
-        """
-        Create the visual Blender object for this agent at (x, y).
-        @param x (float) x-coordinate to place the agent
-        @param y (float) y-coordinate to place the agent
-        @return (bpy.types.Object) created Blender object for the agent
-        """
-        bpy.ops.mesh.primitive_uv_sphere_add(location=(x, y, 0))
-        obj = bpy.context.object
-        obj.scale = (0.3, 0.3, 0.3)
-
-        return obj   
+            self.obj.data.materials.append(mat)       
     
     def print_agent(self):
         """
@@ -201,7 +188,7 @@ class Agent:
 
         visible = []
 
-        for food in food_global:
+        for food in self.controller.food:
             
             fx, fy, _ = food.location
 
@@ -292,8 +279,8 @@ class Agent:
             self.energy = min(self.energy + (FOOD_ENERGY * (1.2 - .4 * self.size)), 100)
 
             # Remove it from the global food list
-            if target in food_global:
-                food_global.remove(target)
+            if target in self.controller.food:
+                self.controller.food.remove(target)
 
             return True
 
@@ -323,7 +310,6 @@ class Agent:
         return dx, dy
     
     def dead_agent(self):
-        global agents_global
         print("Someone just died!!")
         grave_path = str((Path(__file__).resolve().parent.parent / 'blender' / 'Gravestone.blend').resolve())
         grave_name = "Grave"
@@ -350,7 +336,7 @@ class Agent:
         grave_obj.location.z = 0
 
         # --- CLEAN UP AGENT ---
-        agents_global.remove(self)
+        self.controller.agents.remove(self)
         try:
             bpy.data.objects.remove(self.obj, do_unlink=True)
         except Exception:
@@ -405,7 +391,7 @@ class Agent:
         mates = []
         ax, ay, _ = self.obj.location
 
-        filtered_agents = [a for a in agents_global if a != self]
+        filtered_agents = [a for a in self.controller.agents if a != self]
         # Constraint Satisfaction Problem
         for other in filtered_agents:
             if other is self:
@@ -425,7 +411,6 @@ class Agent:
         return mates
     
     def set_reproduction_status(self):
-        global agents_global
         
         self.looking_to_mate = random.random() < REPRODUCTION_PROBABILITY
 
@@ -453,9 +438,7 @@ class Agent:
         Attempt to reproduce with a nearby compatible mate.
         Agents must be of opposite genders, and have sufficient food.
         If both agents want to reproduce, reproduction cost increases.
-        """
-        global agents_global
-        
+        """        
         potential_mates = self.find_potential_mates()
 
         if len(potential_mates) == 0:
@@ -471,7 +454,7 @@ class Agent:
             ox = (self.obj.location.x + mate.obj.location.x) / 2
             oy = (self.obj.location.y + mate.obj.location.y) / 2
 
-            offspring = Agent(num=len(agents_global), x=ox, y=oy)
+            offspring = Agent(num=len(self.controller.agents), x=ox, y=oy, controller=self.controller)
             offspring_speed, offspring_size = self.mutate_parent_traits(mate)
 
             offspring.speed = offspring_speed
@@ -486,7 +469,7 @@ class Agent:
             # self.set_color()
             # mate.set_color()
 
-            agents_global.append(offspring)
+            self.controller.agents.append(offspring)
             
             return offspring  # only reproduce once per timestep
 

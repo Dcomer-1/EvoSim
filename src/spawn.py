@@ -1,6 +1,5 @@
 import random
 import sys
-import math
 import bpy
 from pathlib import Path
 
@@ -9,7 +8,7 @@ from agent import Agent
 from constants import BIOME_SIZE, NUM_AGENTS, X_BOUNDS, Y_BOUNDS
 from helpers import get_coords
 
-def spawn_agents(num_agents=NUM_AGENTS):
+def spawn_agents(controller, num_agents=NUM_AGENTS):
     """
     Spawn a list of Agent instances positioned along the biome edges.
     @param num_agents (int) number of agents to spawn (default uses constant)
@@ -21,7 +20,7 @@ def spawn_agents(num_agents=NUM_AGENTS):
     for i in range(num_agents):
         x, y = get_coords()
 
-        agent = Agent(i, x, y)
+        agent = Agent(i, x, y, controller)
         agents.append(agent)
 
     return agents

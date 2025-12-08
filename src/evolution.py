@@ -28,13 +28,11 @@ def select_parents(agents, num_parents):
                                       p=probs)
     return [agents[i] for i in selected_indices]
 
-
-
 def mutate_trait(value, mutation_rate=0.05, min_val=0.1, max_val=2.0):
     factor = 1 + random.uniform(-mutation_rate, mutation_rate)
     return min(max(value * factor, min_val), max_val)
 
-def spawn_next_generation(parents, num_agents):
+def spawn_next_generation(controller, parents, num_agents):
     new_agents = []
     for i in range(num_agents):
         parent = random.choice(parents)
@@ -44,7 +42,7 @@ def spawn_next_generation(parents, num_agents):
                              MIN_SIZE, MAX_SIZE)
 
         x, y = get_coords()
-        agent = Agent(i, x, y)
+        agent = Agent(i, x, y, controller)
 
         # trait inheritance
         agent.speed = speed
