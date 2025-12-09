@@ -13,9 +13,9 @@ from astar import find_path_a_star
 from helpers import get_coords, create_agent
 from qlearner import QLearner
 import actions
-from constants import STEP_SIZE, VISION_RADIUS, WANDER_TYPE, REPRODUCTION_PROBABILITY,\
-                      MAX_SIZE, MAX_SPEED, MIN_SIZE, MIN_SPEED, MOVE_FACTOR, BASE_ENERGY,\
-                      ENERGY_FACTOR, FOOD_ENERGY, ENERGY_SCALING, ACTIONS, MIN_VISION_RADIUS, MAX_VISION_RADIUS
+from constants import STEP_SIZE, WANDER_TYPE, REPRODUCTION_PROBABILITY, MAX_SIZE, MAX_SPEED, \
+                      MIN_SIZE, MIN_SPEED, MOVE_FACTOR, BASE_ENERGY, ENERGY_FACTOR, FOOD_ENERGY, \
+                      ENERGY_SCALING, ACTIONS, MIN_VISION_RADIUS, MAX_VISION_RADIUS
 
 class Agent:
     def __init__(self, num, x, y, controller):
@@ -36,12 +36,12 @@ class Agent:
         self.spawn_point = (x, y)
         self.food_eaten = 0
         self.looking_to_mate = False
-        self.vision_radius = random.uniform(MIN_VISION_RADIUS, MAX_VISION_RADIUS) * ((
-            self.size - MIN_SIZE) / (MAX_SIZE - MIN_SIZE))
         self.obj = create_agent(x, y)
         self.size = random.uniform(MIN_SIZE, MAX_SIZE)
         self.speed = random.uniform(MIN_SPEED, MAX_SPEED) * (MAX_SIZE**MOVE_FACTOR / self.size)
         self.energy = BASE_ENERGY + ENERGY_FACTOR * max(0.0,((self.size - MIN_SIZE) - (self.speed - MIN_SPEED))) 
+        self.vision_radius = random.uniform(MIN_VISION_RADIUS, MAX_VISION_RADIUS) * ((
+            self.size - MIN_SIZE) / (MAX_SIZE - MIN_SIZE))
         self.current_path = []
         self.total_reward = 0
         self.brain = QLearner(
@@ -178,14 +178,14 @@ class Agent:
         self.total_reward += r
         return r
 
-    def find_visible_food(self, radius=VISION_RADIUS):
+    def find_visible_food(self):
         """
         Find food objects within a circular radius around the agent.
         @param radius (float) search radius to look for food
         @return list of bpy objects: visible food sorted by distance
         """
         ax, ay, _ = self.obj.location
-        radius_sq = radius * radius
+        radius_sq = self.vision_radius * self.vision_radius
 
         visible = []
 
@@ -432,7 +432,7 @@ class Agent:
         offSpringSpeed = min(max(((self.speed + mate.speed) / 2) * factor, min_val), max_val)
         offSpringSize = min(max(((self.size + mate.size) / 2) * factor, min_val), max_val)
         offSpringVision = min(max(((self.vision_radius + mate.vision_radius) / 2) * factor, min_val), max_val)
-        return offSpringSpeed, offSpringSize
+        return offSpringSpeed, offSpringSize, offSpringVision
 
     def attempt_reproduction(self):
         """

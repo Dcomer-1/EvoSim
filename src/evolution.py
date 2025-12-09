@@ -32,7 +32,7 @@ def spawn_next_generation(controller, parents, num_agents):
                               MIN_SPEED, MAX_SPEED)
         size = mutate_trait(parent.size, MUTATION_RATE,
                              MIN_SIZE, MAX_SIZE)
-        vision = mutate_trait(parent.vision, MUTATION_RATE,
+        vision = mutate_trait(parent.vision_radius, MUTATION_RATE,
                                1.0, 10.0)
         x, y = get_coords()
         agent = Agent(i, x, y, controller)
