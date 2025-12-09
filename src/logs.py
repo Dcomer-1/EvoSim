@@ -14,6 +14,7 @@ LOG_DIR.mkdir(parents=True, exist_ok=True)
 # One CSV file per run
 RUN_TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M%S")
 LOG_PATH = LOG_DIR / f"agents_run_{RUN_TIMESTAMP}.csv"
+GENERATION_TRAITS_PATH = LOG_DIR / f"generation_traits_{RUN_TIMESTAMP}.csv"
 
 def log_starting_agents(controller):
     """
@@ -25,6 +26,7 @@ def log_starting_agents(controller):
         # Header row – keep this consistent with per-cycle logging
         writer.writerow([
             "cycle",
+            "generation",
             "agent_id",
             "gender",
             "wander_type",
@@ -59,7 +61,8 @@ def log_starting_agents(controller):
             oz = loc.z if loc else None
 
             writer.writerow([
-                controller.cycle_count,      # at start this is 0
+                controller.cycle_count,
+                (controller.cycle_count-1)//5,
                 a.num,
                 a.gender,
                 a.wander_type,
@@ -80,6 +83,25 @@ def log_starting_agents(controller):
             ])
 
     print(f"[LOG] Starting agents written to {LOG_PATH}")
+    
+    # Initialize generation traits CSV
+    with GENERATION_TRAITS_PATH.open("w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow([
+            "generation",
+            "num_agents",
+            "num_male",
+            "num_female",
+            "avg_age",
+            "avg_energy",
+            "total_alive",
+            "avg_food_eaten",
+            "total_looking_to_mate",
+            "avg_vision_radius",
+            "avg_speed",
+            "avg_size",
+        ])
+    print(f"[LOG] Generation traits CSV initialized at {GENERATION_TRAITS_PATH}")
 
 
 def log_agents_for_cycle(controller):
@@ -104,6 +126,7 @@ def log_agents_for_cycle(controller):
 
             writer.writerow([
                 controller.cycle_count,
+                (controller.cycle_count-1)//5,
                 a.num,
                 a.gender,
                 a.wander_type,
@@ -124,3 +147,51 @@ def log_agents_for_cycle(controller):
             ])
 
     print(f"[LOG] Cycle {controller.cycle_count} agents appended to {LOG_PATH}")
+
+
+def log_generation_traits(controller):
+    """
+    Calculate and log average traits for the current generation.
+    Called at the end of each generation (every 5 cycles).
+    """
+    if len(controller.agents) == 0:
+        return
+
+    with GENERATION_TRAITS_PATH.open("a", newline="") as f:
+        writer = csv.writer(f)
+        
+        # Calculate averages for all numeric traits
+        num_agents = len(controller.agents)
+        
+        # Gender distribution
+        num_male = sum(1 for a in controller.agents if a.gender == 'M')
+        num_female = sum(1 for a in controller.agents if a.gender == 'F')
+        
+        # Numeric averages
+        avg_age = sum(a.age for a in controller.agents) / num_agents
+        avg_energy = sum(a.energy for a in controller.agents) / num_agents
+        avg_food_eaten = sum(a.food_eaten for a in controller.agents) / num_agents
+        avg_vision_radius = sum(a.vision_radius for a in controller.agents) / num_agents
+        avg_speed = sum(a.speed for a in controller.agents) / num_agents
+        avg_size = sum(a.size for a in controller.agents) / num_agents
+        
+        # Status counts
+        total_alive = sum(1 for a in controller.agents if a.alive)
+        total_looking_to_mate = sum(1 for a in controller.agents if a.looking_to_mate)
+
+        writer.writerow([
+            (controller.cycle_count - 1) // 5,
+            num_agents,
+            num_male,
+            num_female,
+            avg_age,
+            avg_energy,
+            total_alive,
+            avg_food_eaten,
+            total_looking_to_mate,
+            avg_vision_radius,
+            avg_speed,
+            avg_size,
+        ])
+
+    print(f"[LOG] Generation {(controller.cycle_count - 1) // 5} traits logged to {GENERATION_TRAITS_PATH}")

@@ -5,7 +5,7 @@ sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src
 
 from constants import GENERATION_LENGTH, AGENTS_PER_GEN, NUM_FOOD, FRAME_RATE, FRAME_DELAY, CYCLE_FRAME_LIMIT
 from evolution import select_parents, spawn_next_generation
-from logs import log_agents_for_cycle, log_starting_agents
+from logs import log_agents_for_cycle, log_starting_agents, log_generation_traits
 from plane import create_biome
 from spawn import spawn_food, spawn_agents
 
@@ -30,7 +30,12 @@ class SimulationController:
         print(f"Cycle {self.cycle_count}, Agents {len(self.agents)}")
 
         if self.cycle_count % GENERATION_LENGTH == 0:
+            
+            log_generation_traits(self)  
             self.generation_count += 1
+            
+            
+            
             parents = select_parents(self.agents,len(self.agents))
             for obj in list(bpy.data.objects):
                 if obj.name.startswith("Sphere"):
