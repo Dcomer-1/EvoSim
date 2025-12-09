@@ -32,13 +32,15 @@ def spawn_next_generation(controller, parents, num_agents):
                               MIN_SPEED, MAX_SPEED)
         size = mutate_trait(parent.size, MUTATION_RATE,
                              MIN_SIZE, MAX_SIZE)
-
+        vision = mutate_trait(parent.vision, MUTATION_RATE,
+                               1.0, 10.0)
         x, y = get_coords()
         agent = Agent(i, x, y, controller)
 
         # trait inheritance
         agent.speed = speed
         agent.size = size
+        agent.vision_radius = vision
         agent.obj.scale = (size, size, size)
         agent.set_reproduction_status()
 

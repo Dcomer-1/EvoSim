@@ -15,7 +15,7 @@ from qlearner import QLearner
 import actions
 from constants import STEP_SIZE, VISION_RADIUS, WANDER_TYPE, REPRODUCTION_PROBABILITY,\
                       MAX_SIZE, MAX_SPEED, MIN_SIZE, MIN_SPEED, MOVE_FACTOR, BASE_ENERGY,\
-                      ENERGY_FACTOR, FOOD_ENERGY, ENERGY_SCALING, ACTIONS
+                      ENERGY_FACTOR, FOOD_ENERGY, ENERGY_SCALING, ACTIONS, MIN_VISION_RADIUS, MAX_VISION_RADIUS
 
 class Agent:
     def __init__(self, num, x, y, controller):
@@ -36,7 +36,8 @@ class Agent:
         self.spawn_point = (x, y)
         self.food_eaten = 0
         self.looking_to_mate = False
-        self.vision_radius = VISION_RADIUS
+        self.vision_radius = random.uniform(MIN_VISION_RADIUS, MAX_VISION_RADIUS) * ((
+            self.size - MIN_SIZE) / (MAX_SIZE - MIN_SIZE))
         self.obj = create_agent(x, y)
         self.size = random.uniform(MIN_SIZE, MAX_SIZE)
         self.speed = random.uniform(MIN_SPEED, MAX_SPEED) * (MAX_SIZE**MOVE_FACTOR / self.size)
@@ -430,7 +431,7 @@ class Agent:
         factor = 1 + random.uniform(-mutation_rate, mutation_rate)
         offSpringSpeed = min(max(((self.speed + mate.speed) / 2) * factor, min_val), max_val)
         offSpringSize = min(max(((self.size + mate.size) / 2) * factor, min_val), max_val)
-        
+        offSpringVision = min(max(((self.vision_radius + mate.vision_radius) / 2) * factor, min_val), max_val)
         return offSpringSpeed, offSpringSize
 
     def attempt_reproduction(self):
@@ -455,15 +456,17 @@ class Agent:
             oy = (self.obj.location.y + mate.obj.location.y) / 2
 
             offspring = Agent(num=len(self.controller.agents), x=ox, y=oy, controller=self.controller)
-            offspring_speed, offspring_size = self.mutate_parent_traits(mate)
+            offspring_speed, offspring_size, offspring_vision = self.mutate_parent_traits(mate)
 
             offspring.speed = offspring_speed
             offspring.size = offspring_size
+            offspring.vision_radius = offspring_vision
             offspring.spawn_point = get_coords()
 
             print("Somebody just reproduced!!")
             print(f"Parent Sizes: {self.size} - {mate.size}")
             print(f"Offspring Size: {offspring.size}")
+            print(f"Offspring Vision: {offspring.vision_radius}")
 
             self.looking_to_mate = False
             mate.looking_to_mate = False

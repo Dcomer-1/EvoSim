@@ -1,7 +1,8 @@
 BIOME_SIZE = 40
 NUM_AGENTS = 10
 NUM_FOOD = 30
-VISION_RADIUS = 5
+MAX_VISION_RADIUS = 10
+MIN_VISION_RADIUS = 1
 WANDER_TYPE = ['up_left', 'up_right', 'down_left', 'down_right']
 
 X_BOUNDS = (- BIOME_SIZE / 2 + 1, BIOME_SIZE / 2 - 1)
