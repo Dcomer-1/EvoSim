@@ -11,6 +11,11 @@ from constants import BIOME_SIZE, STEP_SIZE, X_BOUNDS, Y_BOUNDS, WANDER_TYPE
 
 sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
 
+SEED = 42
+
+random.seed(SEED)
+np.random.seed(SEED)
+
 '''Simple Predator class, not as complex as the agent class. Allows for external pressures on
    agents besides food constraints.'''
 class Predator:
@@ -150,7 +155,9 @@ class Predator:
             return False
 
         # Apply damage
-        target.health -= damage
+        if random.random() < 0.55:
+            target.health -= damage
+        
         self.last_damaged_agent = target
 
         # If this blow kills the agent → eat it

@@ -10,15 +10,43 @@ sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src
 
 from spawn import get_coords
 
+SEED = 42
+
+random.seed(SEED)
+np.random.seed(SEED)
+
+def zscore(x):
+    return (x - x.mean()) / (x.std() + 1e-8)
+
 def select_parents(agents, num_parents):
-    agentsFitnesses = [max(0.0, a.food_eaten + a.energy) for a in agents]
-    totalFitness = sum(agentsFitnesses)
-    probs = [ f / totalFitness for f in agentsFitnesses]
-    selected_indices = np.random.choice(len(agents), 
-                                      size=num_parents, 
-                                      replace=False,
-                                      p=probs)
-    return [agents[i] for i in selected_indices]
+    
+    foods = np.array([a.food_eaten for a in agents], dtype=np.float32)
+    energies = np.array([a.energy for a in agents], dtype=np.float32)
+    healths = np.array([a.health for a in agents], dtype=np.float32)
+    offsprings = np.array([a.num_offspring for a in agents], dtype=np.float32)
+
+    z_food = zscore(foods)
+    z_energy = zscore(energies)
+    z_health = zscore(healths)
+    z_offspring = zscore(offsprings)
+
+    fitness_raw = (
+        1.0 * z_food +
+        0.5 * z_energy +
+        0.5 * z_health +
+        3.0 * z_offspring
+    )
+
+    weights = np.exp(fitness_raw)
+    probs = weights / weights.sum()
+
+    idx = np.random.choice(
+        len(agents),
+        size=num_parents,
+        replace=False,
+        p=probs
+    )
+    return [agents[i] for i in idx]
 
 def mutate_trait(value, mutation_rate=0.05, min_val=0.1, max_val=2.0):
     factor = 1 + random.uniform(-mutation_rate, mutation_rate)
@@ -41,6 +69,9 @@ def spawn_next_generation(controller, parents, num_agents):
         agent.speed = speed
         agent.size = size
         agent.vision_radius = vision
+        agent.brain = parent.brain.clone()
+        agent.brain.mutate_weights()
+
         agent.obj.scale = (size, size, size)
         agent.set_reproduction_status()
 

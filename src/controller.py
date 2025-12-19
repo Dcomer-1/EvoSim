@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
 
-from constants import GENERATION_LENGTH, AGENTS_PER_GEN, NUM_FOOD, FRAME_RATE, FRAME_DELAY, CYCLE_FRAME_LIMIT
+from constants import GENERATION_LENGTH, AGENTS_PER_GEN, NUM_FOOD, FRAME_RATE, FRAME_DELAY, CYCLE_FRAME_LIMIT, PARENTS_TO_KEEP
 from evolution import select_parents, spawn_next_generation
 from logs import log_agents_for_cycle, log_starting_agents, log_generation_traits
 from plane import create_biome
@@ -37,7 +37,7 @@ class SimulationController:
             self.generation_count += 1
             
             
-            parents = select_parents(self.agents,len(self.agents))
+            parents = select_parents(self.agents, PARENTS_TO_KEEP)
 
             for agent in self.agents:
                 bpy.data.objects.remove(agent.obj, do_unlink=True)

@@ -7,6 +7,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
 
+SEED = 42
+
+torch.manual_seed(SEED)
+torch.cuda.manual_seed_all(SEED)
+
 # ====== Small MLP Q-network ======
 class DQN(nn.Module):
     def __init__(self, input_dim, n_actions, hidden=64):

@@ -15,6 +15,10 @@ import actions
 from constants import STEP_SIZE, WANDER_TYPE, REPRODUCTION_PROBABILITY, MAX_SIZE, MAX_SPEED, \
                       MIN_SIZE, MIN_SPEED, MOVE_FACTOR, BASE_ENERGY, ENERGY_FACTOR, FOOD_ENERGY, \
                       ENERGY_SCALING, ACTIONS, MIN_VISION_RADIUS, MAX_VISION_RADIUS
+SEED = 42
+
+random.seed(SEED)
+np.random.seed(SEED)
 
 class Agent:
     def __init__(self, num, x, y, controller):
@@ -50,6 +54,7 @@ class Agent:
             gamma=0.99
         )
         self.health = 100
+        self.num_offspring = 0
 
         try:
             self.update_color()
@@ -374,7 +379,6 @@ class Agent:
         return dx, dy
     
     def dead_agent(self):
-        print("Someone just died!!")
         grave_path = str((Path(__file__).resolve().parent.parent / 'blender/assets' / 'Gravestone.blend').resolve())
         grave_name = "Grave"
         self.alive = False
@@ -516,13 +520,15 @@ class Agent:
             offspring.vision_radius = offspring_vision
             offspring.spawn_point = get_coords()
 
-            print("Somebody just reproduced!!")
-            print(f"Parent Sizes: {self.size} - {mate.size}")
-            print(f"Offspring Size: {offspring.size}")
-            print(f"Offspring Vision: {offspring.vision_radius}")
+            parent_brain = np.random.choice([self, mate]).brain
+            offspring.brain = parent_brain.clone()
+            offspring.brain.mutate_weights()
 
             self.looking_to_mate = False
             mate.looking_to_mate = False
+
+            self.num_offspring += 1
+            mate.num_offspring += 1
 
             self.controller.agents.append(offspring)
             
