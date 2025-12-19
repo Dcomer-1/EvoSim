@@ -33,7 +33,7 @@ def select_parents(agents, num_parents):
     fitness_raw = (
         1.0 * z_food +
         0.5 * z_energy +
-        0.5 * z_health +
+        # 0.5 * z_health +
         3.0 * z_offspring
     )
 

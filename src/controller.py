@@ -23,7 +23,7 @@ class SimulationController:
     def start_sim(self):
         self.biome = create_biome()
         self.agents = spawn_agents(self)
-        self.predators = spawn_predators(self)
+        # self.predators = spawn_predators(self)
         self.food = spawn_food(NUM_FOOD)
         log_starting_agents(self)
 
@@ -42,8 +42,8 @@ class SimulationController:
             for agent in self.agents:
                 bpy.data.objects.remove(agent.obj, do_unlink=True)
 
-            for predator in self.predators:
-                predator.food_limit = 2  
+            # for predator in self.predators:
+            #     predator.food_limit = 2  
       
             self.agents.clear()
             
@@ -60,9 +60,9 @@ class SimulationController:
                 agent.age += 1
                 agent.set_reproduction_status()   
 
-            for predator in self.predators:
-                predator.food_limit = 3
-                predator.set_spawn()         
+            # for predator in self.predators:
+            #     predator.food_limit = 3
+            #     predator.set_spawn()         
 
         # 2 — Respawn food for the new generation
         for food in self.food:
@@ -103,8 +103,8 @@ class SimulationController:
                 agent.attempt_reproduction()
                 agent.movement()
 
-            for predator in self.predators:
-                predator.movement()
+            # for predator in self.predators:
+            #     predator.movement()
 
             self.cycle_frame_counter += FRAME_RATE
                 
