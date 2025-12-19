@@ -7,12 +7,13 @@ from constants import GENERATION_LENGTH, AGENTS_PER_GEN, NUM_FOOD, FRAME_RATE, F
 from evolution import select_parents, spawn_next_generation
 from logs import log_agents_for_cycle, log_starting_agents, log_generation_traits
 from plane import create_biome
-from spawn import spawn_food, spawn_agents
+from spawn import spawn_food, spawn_agents, spawn_predators
 
 class SimulationController:
     def __init__(self):
         self.biome = None
         self.agents = []
+        self.predators = []
         self.food = []
         self.cycle_count = 0
         self.generation_count = 0
@@ -22,6 +23,7 @@ class SimulationController:
     def start_sim(self):
         self.biome = create_biome()
         self.agents = spawn_agents(self)
+        self.predators = spawn_predators(self)
         self.food = spawn_food(NUM_FOOD)
         log_starting_agents(self)
 
@@ -35,15 +37,19 @@ class SimulationController:
             self.generation_count += 1
             
             
-            
             parents = select_parents(self.agents,len(self.agents))
-            for obj in list(bpy.data.objects):
-                if obj.name.startswith("Sphere"):
-                    bpy.data.objects.remove(obj, do_unlink=True)
+
+            for agent in self.agents:
+                bpy.data.objects.remove(agent.obj, do_unlink=True)
+
+            for predator in self.predators:
+                predator.food_limit = 2  
+      
             self.agents.clear()
             
             new_agents = spawn_next_generation(self, parents, AGENTS_PER_GEN)
             self.agents.extend(new_agents)
+            
             print(f"Starting generation {self.generation_count}")
         else: 
             for agent in self.agents: 
@@ -52,7 +58,11 @@ class SimulationController:
 
                 agent.food_eaten = 0
                 agent.age += 1
-                agent.set_reproduction_status()            
+                agent.set_reproduction_status()   
+
+            for predator in self.predators:
+                predator.food_limit = 3
+                predator.set_spawn()         
 
         # 2 — Respawn food for the new generation
         for food in self.food:
@@ -69,6 +79,7 @@ class SimulationController:
             if obj.get("is_grave"):
                 bpy.data.objects.remove(obj, do_unlink=True)
 
+
     def update_agents(self, scene, *args):
         """
         Blender frame handler: move agents on configured frame intervals.
@@ -78,7 +89,7 @@ class SimulationController:
         frame = scene.frame_current
 
         if len(self.agents) == 0:
-            return
+            self.start_sim()
         
         if self.pending_reset:
             self.pending_reset = False
@@ -91,6 +102,9 @@ class SimulationController:
             for agent in self.agents:
                 agent.attempt_reproduction()
                 agent.movement()
+
+            for predator in self.predators:
+                predator.movement()
 
             self.cycle_frame_counter += FRAME_RATE
                 

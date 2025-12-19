@@ -1,6 +1,7 @@
 BIOME_SIZE = 40
-NUM_AGENTS = 10
-NUM_FOOD = 30
+NUM_AGENTS = 30
+NUM_PREDATORS = 2
+NUM_FOOD = 40
 MAX_VISION_RADIUS = 10
 MIN_VISION_RADIUS = 1
 WANDER_TYPE = ['up_left', 'up_right', 'down_left', 'down_right']
@@ -17,7 +18,7 @@ FRAME_DELAY = 20
 STEP_SIZE = 0.5
 
 # Chance of an agent to reproduce
-REPRODUCTION_PROBABILITY = 0.55
+REPRODUCTION_PROBABILITY = 0.65
 
 GENERATION_LENGTH = 5
 
@@ -35,11 +36,11 @@ MAX_SIZE = 0.7
 
 NUM_GENERATIONS = 10
 
-AGENTS_PER_GEN = 10
+AGENTS_PER_GEN = 30
 PARENTS_TO_KEEP = 10
 
 ENERGY_SCALING = 2
-BASE_ENERGY = 20
+BASE_ENERGY = 30
 ENERGY_FACTOR = 50
 
 ACTIONS = [
@@ -47,5 +48,6 @@ ACTIONS = [
     "wander",
     "move_to_random_point",
     "stay",
-    "reproduce"
+    "reproduce",
+    "run"
 ]

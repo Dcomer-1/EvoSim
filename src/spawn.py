@@ -5,7 +5,8 @@ from pathlib import Path
 
 sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
 from agent import Agent 
-from constants import BIOME_SIZE, NUM_AGENTS, X_BOUNDS, Y_BOUNDS
+from predator import Predator
+from constants import BIOME_SIZE, NUM_AGENTS, X_BOUNDS, Y_BOUNDS, NUM_PREDATORS
 from helpers import get_coords
 
 def spawn_agents(controller, num_agents=NUM_AGENTS):
@@ -25,12 +26,20 @@ def spawn_agents(controller, num_agents=NUM_AGENTS):
 
     return agents
 
+def spawn_predators(controller, num_predators=NUM_PREDATORS):
+    predators = []
 
-def spawn_food(num_food=20, biome_size=BIOME_SIZE):
+    for i in range(num_predators):
+
+        predator = Predator(i, controller)
+        predators.append(predator)
+
+    return predators
+
+def spawn_food(num_food=20):
     """
     Create visual food objects randomly placed within the biome bounds.
     @param num_food (int) number of food items to spawn
-    @param biome_size (float) unused here but kept for API consistency
     @return list[bpy.types.Object] list of Blender objects representing food
     """
     food = []

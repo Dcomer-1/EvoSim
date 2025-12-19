@@ -40,3 +40,41 @@ def get_coords(biome_size=BIOME_SIZE):
         y = random.uniform(-padded_half, padded_half)
 
     return (x, y)
+
+def create_predator():
+    half = BIOME_SIZE / 2
+    padded_half = half - (BIOME_SIZE / 4)
+
+    x = random.uniform(-padded_half, padded_half)
+    y = random.uniform(-padded_half, padded_half)
+
+    if bpy.context.mode != 'OBJECT':
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+    bpy.ops.mesh.primitive_uv_sphere_add(location=(x, y, 0))
+    obj = bpy.context.object
+    obj.scale = (0.5, 0.5, 0.5)
+
+    color = (1, 0, 0, 1)
+
+    mat_name = f"PredatorMat"
+    mat = bpy.data.materials.get(mat_name)
+
+    if mat is None:
+        mat = bpy.data.materials.new(name=mat_name)
+        try:
+            mat.use_nodes = False
+        except Exception:
+            pass
+    try:
+        mat.diffuse_color = color
+    except Exception:
+        pass
+
+    if obj.data.materials:
+        obj.data.materials[0] = mat
+    else:
+        obj.data.materials.append(mat)  
+
+    return obj
+    

@@ -9,7 +9,6 @@ from mathutils import Vector
 # sys.path.append('/Users/davey/Downloads/Evolution-Simulation-main/src')
 sys.path.append(str((Path(__file__).resolve().parent.parent.parent.parent / 'src').resolve()))
 
-from astar import find_path_a_star
 from helpers import get_coords, create_agent
 from qlearner import QLearner
 import actions
@@ -45,11 +44,12 @@ class Agent:
         self.current_path = []
         self.total_reward = 0
         self.brain = QLearner(
-            input_dim=7,    # matches get_state()
+            input_dim=12,    # matches get_state()
             n_actions=len(ACTIONS),  # matches ACTIONS list
             lr=1e-2,
             gamma=0.99
         )
+        self.health = 100
 
         try:
             self.update_color()
@@ -132,8 +132,38 @@ class Agent:
 
         looking_to_mate_flag = 1.0 if self.looking_to_mate else 0.0
 
+    # --- Nearest predator ---
+        nearest_pred = None
+        min_pred_dist = float("inf")
+        for pred in self.controller.predators:
+            if pred.obj is None:
+                continue
+            dx = pred.obj.location.x - self.obj.location.x
+            dy = pred.obj.location.y - self.obj.location.y
+            dist = math.hypot(dx, dy)
+            if dist < min_pred_dist:
+                min_pred_dist = dist
+                nearest_pred = pred
+
+        # Normalize predator distance (capped at vision_radius)
+        if nearest_pred is None:
+            dist_pred = self.vision_radius
+            angle_to_pred = 0.0
+            predator_in_sight = 0.0
+        else:
+            dist_pred = min(min_pred_dist, self.vision_radius)
+            angle_to_pred = math.atan2(
+                nearest_pred.obj.location.y - self.obj.location.y,
+                nearest_pred.obj.location.x - self.obj.location.x,
+            )
+            predator_in_sight = 1.0
+
+        dist_pred_norm = dist_pred / max(1.0, self.vision_radius)
+
+        health_norm = max(0.0, min(1.0, self.health / 100.0))
         # Build a compact vector. Keep it small!
         state = np.array([
+            health_norm,              # NEW
             energy_norm,
             food_progress,
             dist_food_norm,
@@ -141,11 +171,15 @@ class Agent:
             looking_to_mate_flag,
             math.cos(angle_to_food),
             math.sin(angle_to_food),
+            dist_pred_norm,
+            predator_in_sight,
+            math.cos(angle_to_pred),
+            math.sin(angle_to_pred),
         ], dtype=np.float32)
 
         return state
 
-    def compute_reward(self, prev_dist_to_food=None, eaten=False, died=False, reproduced=False):
+    def compute_reward(self, prev_health=None, prev_dist_to_food=None, eaten=False, died=False, reproduced=False, prev_dist_to_pred=None):
         """
         Compute a scalar reward. The function is small and heuristic — tune to taste.
         prev_dist_to_food: previous step distance to food (for shaping)
@@ -159,10 +193,15 @@ class Agent:
         if reproduced:
             r += 30.0
         if died:
-            r -= 20.0
+            r -= 100.0
+
+        # Penalize losing health (VERY important)
+        if prev_health is not None:
+            health_delta = self.health - prev_health  # negative if damaged
+            r += 0.5 * health_delta   # negative reward if health decreases
 
         # small step penalty for moving / time
-        r -= 0.01
+        r -= 0.05
 
         # reward moving closer to food if we have distance info
         if prev_dist_to_food is not None:
@@ -175,6 +214,30 @@ class Agent:
                 # positive if we decreased distance
                 delta = prev_dist_to_food - curr_dist
                 r += 0.1 * delta  # scale is small; tune later
+
+            # --- Reward for staying away from predators ---
+            # Find nearest predator
+            nearest_pred = None
+            min_pred_dist = float("inf")
+            for pred in self.controller.predators:
+                if pred.obj is None:
+                    continue
+                dx = pred.obj.location.x - self.obj.location.x
+                dy = pred.obj.location.y - self.obj.location.y
+                dist = math.hypot(dx, dy)
+                if dist < min_pred_dist:
+                    min_pred_dist = dist
+                    nearest_pred = pred
+
+            if nearest_pred is not None:
+                if prev_dist_to_pred is not None:
+                    # Positive reward if predator is farther than last step
+                    delta_pred = min_pred_dist - prev_dist_to_pred
+                    r += 0.2 * delta_pred  # scale shaping reward
+                else:
+                    # optional: small reward for being far from predator initially
+                    r += 0.05 * min_pred_dist
+
         self.total_reward += r
         return r
 
@@ -376,7 +439,9 @@ class Agent:
             actions.stay(self)
         elif action == "reproduce":
             actions.reproduce(self)
-    
+        elif action == "run":
+            actions.run(self)    
+
             # after acting, compute new state & reward
         new_state = self.get_state()
         
@@ -415,23 +480,11 @@ class Agent:
         
         self.looking_to_mate = random.random() < REPRODUCTION_PROBABILITY
 
-        # self.set_color()
-
-    # def set_color(self):
-    #     if self.looking_to_mate:
-    #         matr = bpy.data.materials.new("Red")
-    #         matr.diffuse_color = (1,0,0,0.8)
-    #         self.obj.active_material = matr
-    #     else:
-    #         matw = bpy.data.materials.new("White")
-    #         matw.diffuse_color = (1,1,1,1)
-    #         self.obj.active_material = matw
-
     def mutate_parent_traits(self, mate, mutation_rate=0.05, min_val=0.1, max_val=2.0):
         factor = 1 + random.uniform(-mutation_rate, mutation_rate)
         offSpringSpeed = min(max(((self.speed + mate.speed) / 2) * factor, min_val), max_val)
         offSpringSize = min(max(((self.size + mate.size) / 2) * factor, min_val), max_val)
-        offSpringVision = min(max(((self.vision_radius + mate.vision_radius) / 2) * factor, min_val), max_val)
+        offSpringVision = min(max(((self.vision_radius + mate.vision_radius) / 2) * factor, 1.0),10.0)
         return offSpringSpeed, offSpringSize, offSpringVision
 
     def attempt_reproduction(self):
@@ -470,9 +523,6 @@ class Agent:
 
             self.looking_to_mate = False
             mate.looking_to_mate = False
-
-            # self.set_color()
-            # mate.set_color()
 
             self.controller.agents.append(offspring)
             
